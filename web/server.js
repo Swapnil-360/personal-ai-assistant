@@ -1262,16 +1262,17 @@ const server = http.createServer(async (req, res) => {
 
             try {
                 const resSynth = await synthesizeGeminiVoice(textToSpeak, 'Kore');
-                const wavBuffer = Buffer.isBuffer(resSynth) ? resSynth : resSynth.wav;
+                const audioBuffer = Buffer.isBuffer(resSynth) ? resSynth : resSynth.wav;
                 const spokenText = stripEmojis(resSynth.speechText || textToSpeak);
+                const contentType = resSynth.contentType || 'audio/wav';
                 res.writeHead(200, {
-                    'Content-Type': 'audio/wav',
-                    'Content-Length': wavBuffer.length,
+                    'Content-Type': contentType,
+                    'Content-Length': audioBuffer.length,
                     'X-Spoken-English': encodeURIComponent(spokenText),
                     'X-TTS-Model': resSynth.model || 'gemini-3.8-flash-lite-tts',
                     'Cache-Control': 'no-cache'
                 });
-                return res.end(wavBuffer);
+                return res.end(audioBuffer);
             } catch (err) {
                 console.warn('[Gemini TTS Voice Error]:', err.message);
                 return sendJson(res, 502, { error: 'TTS synthesis error', message: err.message });
@@ -1353,14 +1354,31 @@ const server = http.createServer(async (req, res) => {
                 });
             }
 
-            // If user said "Hey Mikasa, <command>", strip the wake word prefix so agent focuses on the command
-            if (
+            const hasWakePrefix = (
                 normalizedWakeText.startsWith('hey mikasa ') ||
                 normalizedWakeText.startsWith('mikasa ') ||
-                normalizedWakeText.startsWith('ei mikasa ') ||
+                normalizedWakeText.startsWith('hello mikasa ') ||
                 normalizedWakeText.startsWith('hi mikasa ') ||
-                normalizedWakeText.startsWith('ok mikasa ')
-            ) {
+                normalizedWakeText.startsWith('ei mikasa ') ||
+                normalizedWakeText.startsWith('ok mikasa ') ||
+                normalizedWakeText.startsWith('okay mikasa ')
+            );
+
+            // If in ambient standby mode, only proceed if the user addressed Mikasa with wake word!
+            if (body.mode === 'ambient_wake_check' && !hasWakePrefix) {
+                return sendJson(res, 200, {
+                    success: true,
+                    transcription: userQuery,
+                    isWakeWord: false,
+                    isWakeWordOnly: false,
+                    reply: '',
+                    spokenText: '',
+                    action: 'ambient_ignore_no_wake_word'
+                });
+            }
+
+            // If user said "Hey Mikasa, <command>", strip the wake word prefix so agent focuses on the command
+            if (hasWakePrefix) {
                 userQuery = userQuery.replace(/^(?:(?:uh|um|oh|yo|so|acha|arre|bolo|ei\s+je)\s+)?(?:hey|ay|ai|ei|oi|hi|hello|ok|okay)?\s*[,.-]?\s*(?:mikasa|micasa|mi\s+casa|mecasa)[\s,!:?]+/i, '').trim();
             }
 

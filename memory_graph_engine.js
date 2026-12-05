@@ -39,6 +39,12 @@ const ALIAS_MAP = {
     'cricket': 'cricket',
     'edu51': 'edu51portal',
     'edu51portal': 'edu51portal',
+    'pockit': 'pockit',
+    'pocket kit': 'pockit',
+    'pockit student expense tracker': 'pockit',
+    'pockit-student-finance': 'pockit',
+    'pocket kit apps': 'pockit',
+    'pockit by swapnil': 'pockit',
     'curricurag': 'curricurag',
     'smart classroom': 'smart_classroom',
     'smart_classroom': 'smart_classroom',
@@ -592,7 +598,7 @@ Identify significant entities (People, Projects, Decisions, Preferences, Technol
 Swapnil's Known Core Context:
 - Swapnil: Software Engineer, AI builder, researcher at BUBT (51st intake).
 - Passions: FC Barcelona (Barça), Brazil National Football Team, Playing football, Cricket.
-- Active Projects: Edu51Portal, CurricuRAG (first research paper), Personal AI Assistant (Mikasa OS).
+- Active Projects: POCKIT (Pocket Kit), Edu51Portal, CurricuRAG (first research paper), Personal AI Assistant (Mikasa OS).
 - Decisions: Architecture choices, technology preferences, design approvals.
 
 Instructions:

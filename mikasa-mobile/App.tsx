@@ -51,7 +51,7 @@ const { width, height } = Dimensions.get('window');
 // Backend Host & Security Handshake (LAN Direct IP for 15ms phone response + Cloud Failover)
 const LAN_API_BASE = 'http://192.168.10.130:3000';
 const CLOUD_API_BASE = 'https://mikasa.mrswapnil.me';
-const COMMANDER_TOKEN = process.env.EXPO_PUBLIC_COMMANDER_TOKEN || '';
+const COMMANDER_TOKEN = process.env.EXPO_PUBLIC_COMMANDER_TOKEN || 'MikasaCommander360!';
 
 // Resilient Commander API Client with LAN & Cloud Auto-Failover
 const commanderFetch = async (endpoint: string, options: any = {}) => {
@@ -520,6 +520,17 @@ export default function App() {
   const isSpeakingRef = useRef(false);
   const ambientVadIntervalRef = useRef<any>(null);
   const ambientCycleTimerRef = useRef<any>(null);
+  const handsfreeCmdIntervalRef = useRef<any>(null);
+
+  const scheduleAmbientCycle = (delayMs: number = 250) => {
+    if (!isWakeWordEnabledRef.current) return;
+    if (ambientCycleTimerRef.current) clearTimeout(ambientCycleTimerRef.current);
+    ambientCycleTimerRef.current = setTimeout(() => {
+      if (isWakeWordEnabledRef.current && !isManualRecordingRef.current && !isSpeakingRef.current && !isExecuting) {
+        runAmbientListeningCycle();
+      }
+    }, delayMs);
+  };
 
   // Initialize Audio & Query Hardware Permissions on App Start
   useEffect(() => {
@@ -805,6 +816,8 @@ export default function App() {
   };
 
   const processAmbientVoiceSnippet = async () => {
+    if (!isWakeWordEnabledRef.current) return;
+
     let audioUri: string | null = null;
     try {
       await audioRecorder.stop();
@@ -814,23 +827,17 @@ export default function App() {
     isAmbientListeningRef.current = false;
 
     try {
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      await setAudioModeAsync({ shouldRouteThroughEarpiece: false, playsInSilentMode: true, shouldPlayInBackground: false });
     } catch (e) {}
 
-    if (!audioUri) {
-      if (isWakeWordEnabledRef.current) {
-        clearTimeout(ambientCycleTimerRef.current);
-        ambientCycleTimerRef.current = setTimeout(runAmbientListeningCycle, 150);
-      }
+    if (!audioUri || !isWakeWordEnabledRef.current) {
+      scheduleAmbientCycle(150);
       return;
     }
 
     const base64Audio = await getBase64FromUri(audioUri);
-    if (!base64Audio) {
-      if (isWakeWordEnabledRef.current) {
-        clearTimeout(ambientCycleTimerRef.current);
-        ambientCycleTimerRef.current = setTimeout(runAmbientListeningCycle, 150);
-      }
+    if (!base64Audio || !isWakeWordEnabledRef.current) {
+      scheduleAmbientCycle(150);
       return;
     }
 
@@ -840,26 +847,27 @@ export default function App() {
         body: JSON.stringify({
           audio_base64: base64Audio,
           mime_type: 'audio/mp4',
+          mode: 'ambient_wake_check',
           conversation_id: 'commander_session'
         })
       });
 
+      if (!isWakeWordEnabledRef.current) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const transcribedQuery = (data.transcription || '').trim();
 
+      if (!isWakeWordEnabledRef.current) return;
+
       if (!transcribedQuery) {
-        setSubStatusText('"Say \'Hey Mikasa\' or \'Mikasa\'"');
-        if (isWakeWordEnabledRef.current) {
-          clearTimeout(ambientCycleTimerRef.current);
-          ambientCycleTimerRef.current = setTimeout(runAmbientListeningCycle, 150);
-        }
+        setSubStatusText('"Standing by for Hey Mikasa or Mikasa"');
+        scheduleAmbientCycle(150);
         return;
       }
 
       const wakeMatch = matchWakeWord(transcribedQuery);
 
-      if (wakeMatch.matched || data.isWakeWordOnly) {
+      if (wakeMatch.matched || data.isWakeWordOnly || data.isWakeWord) {
         try {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         } catch (e) {}
@@ -869,28 +877,24 @@ export default function App() {
           executeCommand(cmd, 'voice');
         } else {
           setAssistantState('LISTENING');
-          setStatusText('Listening...');
+          setStatusText('Listening for command...');
           setSubStatusText('"Yes, Commander? Listening for command..."');
 
           isSpeakingRef.current = true;
           speakAsMikasa('Yes, Commander?', () => {
             isSpeakingRef.current = false;
-            startHandsFreeCommandCapture();
+            if (isWakeWordEnabledRef.current) {
+              startHandsFreeCommandCapture();
+            }
           });
         }
       } else {
-        setSubStatusText('"Say \'Hey Mikasa\' or \'Mikasa\'"');
-        if (isWakeWordEnabledRef.current) {
-          clearTimeout(ambientCycleTimerRef.current);
-          ambientCycleTimerRef.current = setTimeout(runAmbientListeningCycle, 200);
-        }
+        setSubStatusText('"Standing by for Hey Mikasa or Mikasa"');
+        scheduleAmbientCycle(200);
       }
     } catch (err: any) {
       console.warn('[Ambient Voice Process Error]:', err?.message || err);
-      if (isWakeWordEnabledRef.current) {
-        clearTimeout(ambientCycleTimerRef.current);
-        ambientCycleTimerRef.current = setTimeout(runAmbientListeningCycle, 1000);
-      }
+      scheduleAmbientCycle(1000);
     }
   };
 
@@ -912,16 +916,24 @@ export default function App() {
       isRecordingAudioRef.current = true;
 
       setAssistantState('LISTENING');
-      setStatusText('Listening...');
-      setSubStatusText('"Listening... Speak your command, Commander"');
+      setStatusText('Listening for command...');
+      setSubStatusText('"Speak your command, Commander..."');
 
       let cmdVoiceDetected = false;
       let cmdLastVoiceTime = Date.now();
       const cmdStartTime = Date.now();
 
-      const cmdInterval = setInterval(async () => {
-        if (!isRecordingAudioRef.current) {
-          clearInterval(cmdInterval);
+      if (handsfreeCmdIntervalRef.current) {
+        clearInterval(handsfreeCmdIntervalRef.current);
+        handsfreeCmdIntervalRef.current = null;
+      }
+
+      handsfreeCmdIntervalRef.current = setInterval(async () => {
+        if (!isRecordingAudioRef.current || !isWakeWordEnabledRef.current) {
+          if (handsfreeCmdIntervalRef.current) {
+            clearInterval(handsfreeCmdIntervalRef.current);
+            handsfreeCmdIntervalRef.current = null;
+          }
           return;
         }
 
@@ -938,18 +950,28 @@ export default function App() {
         const now = Date.now();
         const totalElapsed = now - cmdStartTime;
 
-        if (hasMetering ? (metering > -50) : (totalElapsed >= 1500)) {
-          cmdVoiceDetected = true;
+        // Normal speech is typically > -58dB to -40dB
+        if (hasMetering ? (metering > -58) : (totalElapsed >= 1000)) {
+          if (!cmdVoiceDetected) {
+            cmdVoiceDetected = true;
+            setSubStatusText('"Listening: voice detected..."');
+          }
           cmdLastVoiceTime = now;
         }
 
         const silenceAfterVoice = now - cmdLastVoiceTime;
 
-        if ((cmdVoiceDetected && silenceAfterVoice >= 1200) || (cmdVoiceDetected && totalElapsed >= 8000)) {
-          clearInterval(cmdInterval);
+        if ((cmdVoiceDetected && silenceAfterVoice >= 1100 && (now - cmdStartTime) >= 800) || (cmdVoiceDetected && totalElapsed >= 9000)) {
+          if (handsfreeCmdIntervalRef.current) {
+            clearInterval(handsfreeCmdIntervalRef.current);
+            handsfreeCmdIntervalRef.current = null;
+          }
           await stopAndProcessVoice();
         } else if (!cmdVoiceDetected && totalElapsed >= 6000) {
-          clearInterval(cmdInterval);
+          if (handsfreeCmdIntervalRef.current) {
+            clearInterval(handsfreeCmdIntervalRef.current);
+            handsfreeCmdIntervalRef.current = null;
+          }
           try { await audioRecorder.stop(); } catch (e) {}
           isRecordingAudioRef.current = false;
           try {
@@ -958,7 +980,7 @@ export default function App() {
           setAssistantState('IDLE');
           setStatusText('Ready');
           setSubStatusText('"Standing by for Hey Mikasa or Mikasa"');
-          setTimeout(runAmbientListeningCycle, 500);
+          scheduleAmbientCycle(400);
         }
       }, 100);
     } catch (err: any) {
@@ -966,29 +988,48 @@ export default function App() {
       setAssistantState('IDLE');
       setStatusText('Ready');
       setSubStatusText('"Ready"');
-      setTimeout(runAmbientListeningCycle, 1000);
+      scheduleAmbientCycle(800);
     }
   };
 
   const startAmbientWakeWordListener = async () => {
     isWakeWordEnabledRef.current = true;
     setIsWakeWordListening(true);
-    runAmbientListeningCycle();
+    setIsWakeWordEnabled(true);
+    scheduleAmbientCycle(150);
   };
 
-  const stopAmbientWakeWordListener = () => {
+  const stopAmbientWakeWordListener = async () => {
     isWakeWordEnabledRef.current = false;
     setIsWakeWordListening(false);
-    if (ambientVadIntervalRef.current) clearInterval(ambientVadIntervalRef.current);
-    clearTimeout(ambientCycleTimerRef.current);
+    setIsWakeWordEnabled(false);
+
+    if (ambientVadIntervalRef.current) {
+      clearInterval(ambientVadIntervalRef.current);
+      ambientVadIntervalRef.current = null;
+    }
+    if (ambientCycleTimerRef.current) {
+      clearTimeout(ambientCycleTimerRef.current);
+      ambientCycleTimerRef.current = null;
+    }
+    if (handsfreeCmdIntervalRef.current) {
+      clearInterval(handsfreeCmdIntervalRef.current);
+      handsfreeCmdIntervalRef.current = null;
+    }
+
     if (isRecordingAudioRef.current && !isManualRecordingRef.current) {
-      try { audioRecorder.stop(); } catch (e) {}
+      try { await audioRecorder.stop(); } catch (e) {}
       isRecordingAudioRef.current = false;
       isAmbientListeningRef.current = false;
     }
+
+    try {
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    } catch (e) {}
+
     setAssistantState('IDLE');
     setStatusText('Ready');
-    setSubStatusText('"How can I help you, Commander?"');
+    setSubStatusText('"Wake word disabled — tap mic to talk"');
   };
 
   const handleToggleWakeWord = async (value: boolean) => {
@@ -1013,18 +1054,16 @@ export default function App() {
                   isWakeWordEnabledRef.current = true;
                   setIsWakeWordListening(true);
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  isSpeakingRef.current = true;
+                  setSubStatusText('"Standing by for Hey Mikasa or Mikasa"');
                   speakAsMikasa('Wake word activated. Standing by for Hey Mikasa or Mikasa, Commander.', () => {
-                    isSpeakingRef.current = false;
-                    setTimeout(runAmbientListeningCycle, 400);
+                    scheduleAmbientCycle(400);
                   });
                 }
               }
             }
           ]
         );
-        setIsWakeWordEnabled(false);
-        stopAmbientWakeWordListener();
+        await stopAmbientWakeWordListener();
         return;
       }
 
@@ -1032,14 +1071,12 @@ export default function App() {
       isWakeWordEnabledRef.current = true;
       setIsWakeWordListening(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      isSpeakingRef.current = true;
+      setSubStatusText('"Standing by for Hey Mikasa or Mikasa"');
       speakAsMikasa('Wake word activated. Standing by for Hey Mikasa or Mikasa, Commander.', () => {
-        isSpeakingRef.current = false;
-        setTimeout(runAmbientListeningCycle, 400);
+        scheduleAmbientCycle(400);
       });
     } else {
-      setIsWakeWordEnabled(false);
-      stopAmbientWakeWordListener();
+      await stopAmbientWakeWordListener();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       speakAsMikasa('Wake word deactivated.');
     }
@@ -1209,9 +1246,16 @@ export default function App() {
     }
   };
 
-  // 5. Speak naturally with Gemini Cute Kore voice or Expo Speech fallback
+  // 5. Speak naturally with clear vocal articulation directly through loudspeaker
   const speakAsMikasa = async (textToSpeak: string, onFinish?: () => void) => {
-    const cleanText = stripEmojis(textToSpeak);
+    // Strip markdown formatting, emojis, and links so text sounds completely natural
+    const cleanText = stripEmojis(textToSpeak || '')
+      .replace(/[*_#`~>]/g, ' ')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/•/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
     if (!cleanText) {
       setAssistantState('IDLE');
       setStatusText('Ready');
@@ -1221,8 +1265,35 @@ export default function App() {
 
     setAssistantState('SPEAKING');
     setStatusText('Speaking...');
+    isSpeakingRef.current = true;
 
-    // Stop and unload existing sound if playing
+    // Force audio session to output loud and clear on speaker (not earpiece/call volume)
+    try {
+      await setAudioModeAsync({
+        shouldRouteThroughEarpiece: false,
+        playsInSilentMode: true,
+        shouldPlayInBackground: false
+      });
+    } catch (e) {}
+
+    let finishDispatched = false;
+    let fallbackTimer: any = null;
+
+    const safeFinish = () => {
+      if (finishDispatched) return;
+      finishDispatched = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      isSpeakingRef.current = false;
+      setAssistantState('IDLE');
+      setStatusText('Ready');
+      if (onFinish) onFinish();
+    };
+
+    // Failsafe timer (scaled to text length) so state is never hung
+    const estimatedDurationMs = Math.max(3500, Math.min(35000, cleanText.length * 90));
+    fallbackTimer = setTimeout(safeFinish, estimatedDurationMs + 1500);
+
+    // Stop and unload existing sound player if any
     if (activeAudioPlayerRef.current) {
       try {
         activeAudioPlayerRef.current.pause();
@@ -1233,7 +1304,8 @@ export default function App() {
       activeAudioPlayerRef.current = null;
     }
 
-    // Try Gemini Server TTS (Cute Kore Voice) over LAN via createAudioPlayer if available
+    // 1. Play over phone loudspeaker using createAudioPlayer with server audio
+    let audioPlayed = false;
     if (typeof createAudioPlayer === 'function') {
       try {
         const ttsUri = `${LAN_API_BASE}/api/voice/tts?text=${encodeURIComponent(cleanText.slice(0, 300))}`;
@@ -1243,39 +1315,33 @@ export default function App() {
 
         player.addListener('playbackStatusUpdate', (status: any) => {
           if (status?.didJustFinish) {
-            setAssistantState('IDLE');
-            setStatusText('Ready');
             activeAudioPlayerRef.current = null;
-            if (onFinish) onFinish();
+            safeFinish();
           }
         });
-        return;
-      } catch (ttsErr) {}
+        audioPlayed = true;
+      } catch (playerErr) {
+        console.warn('[Server TTS AudioPlayer Error]:', playerErr);
+        activeAudioPlayerRef.current = null;
+      }
     }
 
-    // Native Speech Fallback - reliable on all devices
-    try {
-      Speech.stop();
-      setTimeout(() => {
+    // 2. Direct on-device Speech synthesis fallback to phone speaker
+    if (!audioPlayed) {
+      try {
         Speech.speak(cleanText, {
+          language: 'en',
           rate: speechRate || 1.0,
-          pitch: 1.0,
-          onDone: () => {
-            setAssistantState('IDLE');
-            setStatusText('Ready');
-            if (onFinish) onFinish();
-          },
-          onError: () => {
-            setAssistantState('IDLE');
-            setStatusText('Ready');
-            if (onFinish) onFinish();
+          onDone: safeFinish,
+          onError: (err: any) => {
+            console.warn('[Speech.speak Error]:', err);
+            safeFinish();
           }
         });
-      }, 60);
-    } catch (e) {
-      setAssistantState('IDLE');
-      setStatusText('Ready');
-      if (onFinish) onFinish();
+      } catch (speechErr: any) {
+        console.warn('[Speech Execution Error]:', speechErr);
+        safeFinish();
+      }
     }
   };
 
@@ -1344,9 +1410,9 @@ export default function App() {
       console.warn('[Recording Stop Error]:', stopErr?.message || stopErr);
     }
 
-    // Reset audio mode for TTS playback
+    // Reset audio mode for TTS playback through loudspeaker
     try {
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      await setAudioModeAsync({ shouldRouteThroughEarpiece: false, playsInSilentMode: true, shouldPlayInBackground: false });
     } catch (e) {}
 
     if (!audioUri) {
@@ -1362,7 +1428,7 @@ export default function App() {
       setAssistantState('IDLE');
       setStatusText('Ready');
       setSubStatusText('"Could not encode audio"');
-      if (isWakeWordEnabledRef.current) setTimeout(runAmbientListeningCycle, 500);
+      scheduleAmbientCycle(500);
       return;
     }
 
@@ -1386,7 +1452,7 @@ export default function App() {
         setStatusText('Ready');
         setSubStatusText('"Silence detected. Tap mic to try again."');
         speakAsMikasa('I could not hear you, Commander. Please try again.');
-        if (isWakeWordEnabledRef.current) setTimeout(runAmbientListeningCycle, 1000);
+        scheduleAmbientCycle(1000);
         return;
       }
 
@@ -1418,6 +1484,7 @@ export default function App() {
       }
 
       const cleanReply = stripEmojis(rawReply || 'Acknowledged, Commander.');
+      const spokenText = stripEmojis(data.spokenText || cleanReply);
       const mikasaMsg: ChatMessage = {
         id: (Date.now() + 1).toString(), sender: 'mikasa', text: cleanReply,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -1430,14 +1497,12 @@ export default function App() {
       setStatusText('Speaking...');
       setSubStatusText(cleanReply.length > 55 ? `"${cleanReply.slice(0, 52)}..."` : `"${cleanReply}"`);
       isSpeakingRef.current = true;
-      speakAsMikasa(cleanReply, () => {
+      speakAsMikasa(spokenText, () => {
         isSpeakingRef.current = false;
         setAssistantState('IDLE');
         setStatusText('Ready');
-        setSubStatusText('"Standing by for Hey Mikasa or Mikasa"');
-        if (isWakeWordEnabledRef.current) {
-          setTimeout(runAmbientListeningCycle, 500);
-        }
+        setSubStatusText(isWakeWordEnabledRef.current ? '"Standing by for Hey Mikasa or Mikasa"' : '"Wake word disabled — tap mic to talk"');
+        scheduleAmbientCycle(500);
       });
     } catch (apiErr: any) {
       console.warn('[Voice API Error]:', apiErr?.message || apiErr);
@@ -1445,7 +1510,7 @@ export default function App() {
       setStatusText('Ready');
       setSubStatusText('"Voice processing failed"');
       Alert.alert('Voice Failed', 'Could not reach Mikasa server. Check Wi-Fi connection.');
-      if (isWakeWordEnabledRef.current) setTimeout(runAmbientListeningCycle, 1000);
+      scheduleAmbientCycle(1000);
     }
   };
 
@@ -1465,10 +1530,8 @@ export default function App() {
       isSpeakingRef.current = false;
       setAssistantState('IDLE');
       setStatusText('Ready');
-      setSubStatusText('"How can I help you, Commander?"');
-      if (isWakeWordEnabledRef.current) {
-        setTimeout(runAmbientListeningCycle, 600);
-      }
+      setSubStatusText(isWakeWordEnabledRef.current ? '"How can I help you, Commander?"' : '"Wake word disabled — tap mic to talk"');
+      scheduleAmbientCycle(600);
       return;
     }
 
@@ -1821,9 +1884,7 @@ export default function App() {
       isSpeakingRef.current = true;
       speakAsMikasa(cleanReply, () => {
         isSpeakingRef.current = false;
-        if (isWakeWordEnabledRef.current) {
-          setTimeout(runAmbientListeningCycle, 500);
-        }
+        scheduleAmbientCycle(500);
       });
 
     } catch (err: any) {
@@ -1833,7 +1894,7 @@ export default function App() {
       setStatusText('Ready');
       setSubStatusText('"Connection issue encountered, Commander."');
       speakAsMikasa('Commander, I encountered a connection issue.', () => {
-        if (isWakeWordEnabledRef.current) setTimeout(runAmbientListeningCycle, 1000);
+        scheduleAmbientCycle(1000);
       });
     }
   };
@@ -2307,29 +2368,28 @@ export default function App() {
                     <Text style={styles.orbReadyText}>{statusText}</Text>
                   </View>
 
-                  {/* Quick Wake-Word Ambient Toggle & Live Status Badge */}
-                  <TouchableOpacity
-                    onPress={() => handleToggleWakeWord(!isWakeWordEnabled)}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 6,
-                      backgroundColor: isWakeWordListening ? 'rgba(16, 185, 129, 0.15)' : 'rgba(100, 116, 139, 0.15)',
-                      paddingHorizontal: 12,
-                      paddingVertical: 5,
-                      borderRadius: 16,
-                      borderWidth: 1,
-                      borderColor: isWakeWordListening ? '#10b981' : '#475569',
-                      marginTop: 6,
-                      marginBottom: 8
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <View style={[styles.statusDot, { backgroundColor: isWakeWordListening ? '#10b981' : '#64748b' }]} />
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: isWakeWordListening ? '#10b981' : '#94a3b8' }}>
-                      {isWakeWordListening ? '🎙️ WAKE WORD ACTIVE ("Hey Mikasa")' : '🎙️ WAKE WORD OFF (Tap to enable)'}
-                    </Text>
-                  </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => handleToggleWakeWord(!isWakeWordEnabled)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        backgroundColor: (isWakeWordEnabled && isWakeWordListening) ? 'rgba(16, 185, 129, 0.15)' : 'rgba(100, 116, 139, 0.15)',
+                        paddingHorizontal: 12,
+                        paddingVertical: 5,
+                        borderRadius: 16,
+                        borderWidth: 1,
+                        borderColor: (isWakeWordEnabled && isWakeWordListening) ? '#10b981' : '#475569',
+                        marginTop: 6,
+                        marginBottom: 8
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[styles.statusDot, { backgroundColor: (isWakeWordEnabled && isWakeWordListening) ? '#10b981' : '#64748b' }]} />
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: (isWakeWordEnabled && isWakeWordListening) ? '#10b981' : '#94a3b8' }}>
+                        {(isWakeWordEnabled && isWakeWordListening) ? '🎙️ WAKE WORD ACTIVE ("Hey Mikasa")' : '🎙️ WAKE WORD OFF (Tap to enable)'}
+                      </Text>
+                    </TouchableOpacity>
 
                   {/* Undulating Crimson Waveform while listening */}
                   {assistantState === 'LISTENING' ? (
@@ -3096,12 +3156,12 @@ export default function App() {
                   <View style={styles.settingsRow}>
                     <View>
                       <Text style={styles.settingsLabel}>Wake Word ("Hey Mikasa" / "Mikasa")</Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                        <View style={[styles.statusDot, { backgroundColor: isWakeWordListening ? '#10b981' : '#64748b' }]} />
-                        <Text style={{ fontSize: 11, color: isWakeWordListening ? '#10b981' : '#64748b' }}>
-                          {isWakeWordListening ? 'Ambient hands-free active' : 'Tap switch to enable'}
-                        </Text>
-                      </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                          <View style={[styles.statusDot, { backgroundColor: (isWakeWordEnabled && isWakeWordListening) ? '#10b981' : '#64748b' }]} />
+                          <Text style={{ fontSize: 11, color: (isWakeWordEnabled && isWakeWordListening) ? '#10b981' : '#64748b' }}>
+                            {(isWakeWordEnabled && isWakeWordListening) ? 'Ambient hands-free active' : 'Disabled (tap switch to enable)'}
+                          </Text>
+                        </View>
                     </View>
                     <Switch
                       value={isWakeWordEnabled}

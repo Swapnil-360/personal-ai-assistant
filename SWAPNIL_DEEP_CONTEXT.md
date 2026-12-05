@@ -301,6 +301,24 @@ The product is an important indicator of Swapnil's movement toward AI-powered Sa
 
 ---
 
+## 12B. POCKIT (Pocket Kit)
+
+**POCKIT** (short for **Pocket Kit**) — *"Spend smarter. Live easier."* (`Pockit Student Expense Tracker` / `Pockit by Swapnil` / `Pocket Kit Apps`).
+* **Latest Version:** `v2.1.2` (Expo EAS OTA on top of `v2.1.0` Android APK; `runtimeVersion: 2.1.0`)
+* **Team:** Built by Md. Miftahur Rahman Swapnil (`@Swapnil-360`) alongside BUBT CSE (Intake 51/2) teammates Md. Asif Ali and Md. Jahidul Kamal Islam; deployed as both a production Android app and CSE 465 Machine Learning semester project.
+* **Target Audience:** University students in Bangladesh (university halls, bachelor mess-hostels, rented flats, day-scholar family homes).
+* **Stack:** `mobile-app/` (Expo / React Native 0.88 + TypeScript, EN/বাংলা, Guest Mode, Offline Write Queue, PIN/Biometric lock), `backend/` (Python FastAPI 55+ endpoints, Supabase PostgreSQL + SQLite local mirror, `financial_risk_model.pkl` `GradientBoostingClassifier`, `gemini_advisor.py`), `admin-panel/` (React + Vite + Tailwind + Recharts on Vercel at `https://pockit.mrswapnil.me`).
+* **Verified Links:**
+  * Primary APK Download Portal: https://pockit-backend-eppq.onrender.com/download
+  * GitHub Latest Releases: https://github.com/Swapnil-360/pockit-student-finance/releases/latest
+  * GitHub Repository: https://github.com/Swapnil-360/pockit-student-finance
+  * Project Website & FastAPI Docs: https://pockit-backend-eppq.onrender.com/ (Swagger: https://pockit-backend-eppq.onrender.com/docs)
+  * Admin Control Panel: https://pockit.mrswapnil.me
+  * Privacy Policy: https://pockit-backend-eppq.onrender.com/privacy
+* **Distribution Rule:** Never claim POCKIT is on Google Play Store (distributed via Direct APK + GitHub Releases + Expo EAS OTA). Mention **Continue as Guest** so new users can test it immediately after installing the APK.
+
+---
+
 ## 13. Research Identity
 
 Swapnil is not only a project builder. There is also an emerging research profile.

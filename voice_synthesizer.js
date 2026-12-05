@@ -210,33 +210,79 @@ async function callSingleTtsModel(modelName, speechText, voiceName, apiKey) {
     });
 }
 
+async function synthesizeGoogleTts(text) {
+    return new Promise((resolve, reject) => {
+        const clean = stripEmojis(text || '').slice(0, 300);
+        const encoded = encodeURIComponent(clean);
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encoded}&tl=en&client=tw-ob`;
+
+        const req = https.get(url, {
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+            },
+            timeout: 8000
+        }, (res) => {
+            if (res.statusCode !== 200) {
+                return reject(new Error(`Google TTS status ${res.statusCode}`));
+            }
+            const chunks = [];
+            res.on('data', c => chunks.push(c));
+            res.on('end', () => {
+                const buffer = Buffer.concat(chunks);
+                if (buffer.length < 50) return reject(new Error('Google TTS empty audio'));
+                resolve({
+                    wav: buffer,
+                    speechText: clean,
+                    model: 'google-tts-fallback',
+                    contentType: 'audio/mpeg'
+                });
+            });
+        });
+
+        req.on('error', reject);
+        req.on('timeout', () => {
+            req.destroy();
+            reject(new Error('Google TTS timeout'));
+        });
+    });
+}
+
 async function synthesizeGeminiVoice(text, voiceName = 'Kore') {
     const apiKey = getGeminiApiKey();
-    if (!apiKey) return Promise.reject(new Error('GEMINI_API_KEY not configured'));
 
     // Convert Banglish to spoken English so speech synthesis sounds fluent, sweet, and human
     const speechText = await toSpokenEnglish(text);
     if (!speechText) return Promise.reject(new Error('No speech text available'));
 
-    // Multi-model fallback list with Gemini 3.8 as top priority
-    const models = [
-        'gemini-3.8-flash-lite-tts',
-        'gemini-3.8-flash-tts',
-        'gemini-3.1-flash-tts-preview'
-    ];
+    // If Gemini API key is available, try Gemini TTS first
+    if (apiKey) {
+        // Multi-model fallback list with Gemini 3.8 as top priority
+        const models = [
+            'gemini-3.8-flash-lite-tts',
+            'gemini-3.8-flash-tts',
+            'gemini-3.1-flash-tts-preview'
+        ];
 
-    let lastError = null;
-    for (const model of models) {
-        try {
-            const result = await callSingleTtsModel(model, speechText, voiceName, apiKey);
-            return result;
-        } catch (err) {
-            console.warn(`[Gemini TTS ${model} failed, trying next fallback]:`, err.message);
-            lastError = err;
+        for (const model of models) {
+            try {
+                const result = await callSingleTtsModel(model, speechText, voiceName, apiKey);
+                return result;
+            } catch (err) {
+                console.warn(`[Gemini TTS ${model} failed, trying next fallback]:`, err.message);
+            }
         }
     }
 
-    throw (lastError || new Error('All Gemini TTS models failed'));
+    // High reliability fallback: when Gemini free tier quota (10 requests) is exceeded
+    try {
+        console.log('[Gemini TTS quota exhausted, falling back to Google TTS engine]');
+        const fallbackAudio = await synthesizeGoogleTts(speechText);
+        return fallbackAudio;
+    } catch (fbErr) {
+        console.warn('[Google TTS Fallback Error]:', fbErr.message);
+    }
+
+    throw new Error('All TTS engines failed');
 }
 
 module.exports = {

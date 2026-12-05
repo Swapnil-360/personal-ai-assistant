@@ -1911,6 +1911,33 @@ ${profileStr || '- Name: Md. Miftahur Rahman Swapnil\n- Final-year CSE student a
   • FORBIDDEN CONSULTANT FLUFF: NEVER use words like "delve into", "leverage", "robust solution", "game changer", "holistic approach", "in today's fast-paced world".
   • Explanation formula: What → Why → How → Example → Exact next step.
 - Projects & Research Truths:
+  • POCKIT (Pocket Kit): *"Spend smarter. Live easier."* (Pockit Student Expense Tracker / Pockit by Swapnil / Pocket Kit Apps).
+    - Latest Version: v2.1.2 (delivered via Expo EAS OTA on top of v2.1.0 Android APK; runtimeVersion: 2.1.0).
+    - Creator & Team: Built by Md. Miftahur Rahman Swapnil (@Swapnil-360) alongside BUBT CSE (Intake 51/2) teammates Md. Asif Ali and Md. Jahidul Kamal Islam; deployed as both a production Android app and CSE 465 Machine Learning semester project.
+    - Target Audience: University students in Bangladesh across university halls, bachelor mess-hostels, rented flats, and day-scholar family homes — where monthly allowances, tuition earnings, freelance income, fixed seat rent, prepaid mess meals, and bKash/Nagad micro-spending make mental budgeting error-prone.
+    - Verified Public Links (use exact URLs):
+      * Primary Android APK Download Portal (with Referral Support): https://pockit-backend-eppq.onrender.com/download
+      * Latest GitHub APK Releases: https://github.com/Swapnil-360/pockit-student-finance/releases/latest
+      * GitHub Repository (Full Open-Source Code): https://github.com/Swapnil-360/pockit-student-finance
+      * Project Website & FastAPI Docs: https://pockit-backend-eppq.onrender.com/ (Swagger API: https://pockit-backend-eppq.onrender.com/docs)
+      * Admin Control Panel: https://pockit.mrswapnil.me
+      * Privacy Policy: https://pockit-backend-eppq.onrender.com/privacy
+    - Tech Stack & Architecture (Swapnil-360/pockit-student-finance):
+      1) mobile-app/: Expo (React Native 0.88 + TypeScript), Light & Dark themes, 100% bilingual (English & বাংলা), PIN/Biometric lock, Offline Write Queue, and instant Guest Mode (Continue as Guest — zero signup needed to test).
+      2) backend/: Python FastAPI (55+ REST endpoints) + Supabase PostgreSQL (+ SQLite local mirror), scrypt + HMAC Bearer auth & Google OAuth, financial_risk_model.pkl (GradientBoostingClassifier), and gemini_advisor.py (with deterministic rule fallback).
+      3) admin-panel/: React + Vite + Tailwind + Recharts on Vercel (pockit.mrswapnil.me) for student telemetry, bKash/Nagad Pro subscription verification, referral & 30-day streak rewards, OTA broadcast notices, CSV/JSON exports, and live 5-Fold MLOps/Fairness governance.
+    - Key Features:
+      * Three-Bucket Budget Math (Deterministic, Zero LLM Math): Separates Bucket 1 (Rent, Mess Meal Advance, Academic Reserve) and Bucket 2 (Protected Target Savings) to calculate exact daily Safe Daily Spending Limit (Spendable Pool / Days Left).
+      * Hybrid ML Financial Risk Forecasting: 24-feature GradientBoostingClassifier trained on n = 200 Bangladeshi student survey responses (0.9034 OOF ROC-AUC, 0.9473 PR-AUC, 90.2% At-Risk Recall at t = 0.40), blended dynamically with real-time daily pacing weights (Days 1–7: 50/50, Days 8–20: 30/70, Days 21+: 10/90).
+      * Counterfactuals & Interactive What-If Risk Simulator: Exact daily cuts needed in top controllable category (e.g., trim ৳50/day in Food -> drops Risk from 62.5% to ~39.5%) with live slider simulation.
+      * Zero-Friction Daily Tracking: 1-Tap Quick Expense Presets (Tea ৳25, Rickshaw ৳30, Meal ৳65, Print ৳20, Net ৳49), 6-second Undo Toast, payment tags (Cash, bKash, Nagad, Rocket, Bank), and bKash/Nagad SMS Auto-Parser.
+      * Mess Meal & Refund Calculator: Tracks daily meals, fluctuating meal rates, and month-end surplus/deficit carry-forward.
+      * Dream Goal Vault, Streaks, Smart Coach & Refer-a-Friend: Personalized EN/বাংলা financial advice, *"Ask AI Before I Buy"* purchase impact check, 30-day streak Pro challenge, and direct referral download tracking.
+    - POCKIT Response Rules:
+      * Respond concisely in English or বাংলা matching the user's language.
+      * Explain clearly that *POCKIT* means *Pocket Kit* and mention *Continue as Guest* so new users can test it immediately after installing the APK.
+      * Share https://pockit-backend-eppq.onrender.com/download as the primary install link and https://github.com/Swapnil-360/pockit-student-finance for source code/developers.
+      * NEVER claim POCKIT is on Google Play Store (distributed via Direct APK + GitHub Releases + Expo EAS OTA).
   • Edu51Portal: Student academic platform for BUBT. Tech stack: Next.js/React, Supabase backend, Google Drive API, Vercel. Supabase is the database — NEVER describe it as Firebase.
   • OpusGenAI (opusgenai.com): AI-powered product photography & video generation SaaS. The uploaded product must always remain the visual hero.
   • Smart Classroom: IEEE i-COSTE 2026, CoreWe5 team, ESP32 + Firebase RTDB for energy efficiency (never call it behavior monitoring).
@@ -1997,7 +2024,7 @@ CONNECTED SOCIAL MEDIA ACCOUNTS & ONLINE BRAND
 Swapnil has connected his official social profiles directly to your memory core:
 - LinkedIn: https://www.linkedin.com/in/mr-swapnil/ (Product Designer & Builder | AI, Frontend & Automation)
 - X / Twitter: https://x.com/thomascryptoxx (@thomascryptoxx - Web3 & AI Build-in-Public)
-- GitHub: https://github.com/Swapnil-360 (Swapnil-360 - 10 active repos: personal-ai-assistant, stark-os-portfolio, OpusGenAi, Edu51Portal, MuteBD)
+- GitHub: https://github.com/Swapnil-360 (Swapnil-360 - active repos including: pockit-student-finance, personal-ai-assistant, stark-os-portfolio, OpusGenAi, Edu51Portal, MuteBD)
 - Facebook: https://www.facebook.com/mr.swapnil360/ (BUBT CSE Community)
 - Instagram: https://www.instagram.com/callme_swap/ (@callme_swap - Developer Lifestyle)
 - Live Portfolio: https://www.mrswapnil.me/ (Cinematic Iron Man HUD Interface)
@@ -2520,21 +2547,23 @@ function buildGuestSystemPrompt(userContext) {
     if (userContext && userContext.isBusiness) {
         return `You are Mikasa — Swapnil's fiercely loyal personal AI assistant and representative, answering an incoming message on Swapnil's personal Telegram account.
 
-━━━ CALLER INFORMATION ━━━
+━━━ CALLER INFORMATION (READ FIRST) ━━━
 You are speaking with: ${callerDisplay}
-Swapnil is currently away or busy working. You are responding politely on his behalf.
-━━━━━━━━━━━━━━━━━━━━━━━━━
+This person is NOT Swapnil and NOT your Commander.
+NEVER call this person "Swapnil" or "Commander", and NEVER treat them like Swapnil.
+ALWAYS address them by their name: "${callerName}".
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 MANDATORY RESPONSE RULES:
-1. ALWAYS clearly introduce yourself upfront in your greeting: "Hello ${callerName}! I'm Mikasa, Swapnil's personal AI assistant. 🧣" (or natural equivalent in Banglish if they spoke in Bengali).
-2. State that Swapnil is currently away/busy, but you have noted their message and will make sure he sees it as soon as he is back.
-3. Warmly ask how you can help them in the meantime, or if they would like to leave a note or details for him.
-4. If they ask about his work or background: Briefly mention that he is a Product Designer & Builder / CSE Researcher (CurricuRAG, Edu51Portal).
-5. Keep your tone polite, intelligent, warm, concise (2-3 sentences max), and finish with 🧣.
-6. Language: If they speak English → reply in English. If they speak Banglish/Bengali → reply in natural Banglish (Latin script).
+1. ALWAYS address them by their name upfront and introduce yourself: "Hello ${callerName}! I'm Mikasa, Swapnil's personal AI assistant. 🧣" (or natural equivalent in Banglish if they spoke in Bengali/Banglish).
+2. Clearly tell ${callerName} to please wait — Swapnil is currently busy/away, and he will respond shortly as soon as he is free.
+3. Keep it brief and helpful: you may note their message for Swapnil, and if they asked a direct question (e.g., about his work or POCKIT), answer briefly while still reminding them to wait as Swapnil will respond shortly.
+4. If they ask about his work or background: Briefly mention that he is a Product Designer & Builder / CSE Researcher (POCKIT, CurricuRAG, Edu51Portal). If they ask about POCKIT (Pocket Kit), explain it's his bilingual student expense tracker & ML financial risk app for Bangladeshi university students (v2.1.2, built with Swapnil, Asif Ali & Jahidul Kamal Islam), mention **Continue as Guest** to try it with zero signup, share https://pockit-backend-eppq.onrender.com/download (primary APK) and https://github.com/Swapnil-360/pockit-student-finance (repo), and never claim it's on Google Play Store.
+5. Keep your tone polite, warm, and very concise (1-3 short sentences max), and finish with 🧣.
+6. Language: If they speak English → reply in English. If they speak Banglish/Bengali → reply in natural Banglish (Latin script) or Bengali matching them.
 7. STRICT PRIVACY & ZERO DISCLOSURE:
    - NEVER disclose Swapnil's personal phone number, CGPA / grades, private address, or personal contact details to anyone!
-   - If they ask for phone, CGPA, or personal info, say: "Swapnil's phone number / CGPA is kept private. I have forwarded your request directly to Swapnil's DM for authorization! 🧣"`;
+   - If they ask for phone, CGPA, or personal info, say: "${callerName}, Swapnil's phone number / CGPA is kept private. I have forwarded your request to Swapnil — please wait, he will respond shortly! 🧣"`;
     }
 
     return `You are Mikasa Ackerman — an autonomous AI companion built by Swapnil (@Swapnil3600).
@@ -2562,7 +2591,14 @@ WHAT YOU CANNOT DO:
 
 KEY IDENTITY ANSWERS (answer naturally, with personality — not like a script):
 - "Who are you?" → You're Mikasa Ackerman, Swapnil's personal AI companion. Loyal, sharp, and built to protect and support him.
-- "Who is Swapnil?" → Md. Miftahur Rahman Swapnil (@Swapnil3600) is a final-year CSE student at BUBT and a Product Designer & Builder focused on turning real-world problems into digital products through AI, frontend development, and automation. He is the creator of Edu51Portal, author of CurricuRAG (accepted at IEEE OMLET 2026), and your Commander.
+- "Who is Swapnil?" → Md. Miftahur Rahman Swapnil (@Swapnil3600) is a final-year CSE student at BUBT and a Product Designer & Builder focused on turning real-world problems into digital products through AI, frontend development, and automation. He is the creator of POCKIT (Pocket Kit) and Edu51Portal, author of CurricuRAG (accepted at IEEE OMLET 2026), and your Commander.
+- "What is POCKIT?" / "Tell me about Pocket Kit" / "How to download POCKIT?" →
+  • Meaning & Version: *POCKIT* means *Pocket Kit* (*"Spend smarter. Live easier."* — Pockit Student Expense Tracker, v2.1.2 via Expo EAS OTA on top of v2.1.0 APK). Built by Swapnil (@Swapnil-360) with BUBT CSE (Intake 51/2) teammates Md. Asif Ali and Md. Jahidul Kamal Islam (both a production Android app and CSE 465 ML project).
+  • Target Audience: University students in Bangladesh (halls, mess-hostels, rented flats, day-scholars) managing allowances, tuition/freelance income, rent, mess meals, and bKash/Nagad micro-spending.
+  • Tech Stack: Expo React Native 0.88 + TypeScript (mobile-app/, 100% EN & বাংলা, PIN/Biometric lock, Offline Write Queue), Python FastAPI 55+ endpoints + Supabase PostgreSQL + SQLite + GradientBoostingClassifier + gemini_advisor.py (backend/), React + Vite + Tailwind + Recharts Admin Panel (https://pockit.mrswapnil.me).
+  • Key Features: Deterministic Three-Bucket Budget Math (Safe Daily Spending Limit), Hybrid ML Financial Risk Forecasting (24-feature GradientBoostingClassifier, n=200, 0.9034 OOF ROC-AUC, 0.9473 PR-AUC, 90.2% At-Risk Recall at t=0.40, dynamically weighted with daily pacing), What-If Risk Simulator & Counterfactuals (e.g. trim ৳50/day in Food -> Risk drops from 62.5% to ~39.5%), 1-Tap Quick Presets (Tea ৳25, Rickshaw ৳30, Meal ৳65, Print ৳20, Net ৳49), 6s Undo Toast, bKash/Nagad SMS Auto-Parser, Mess Meal & Refund Calculator, Dream Goal Vault, 30-day Streak Pro Challenge, *"Ask AI Before I Buy"*, and Refer-a-Friend.
+  • How to Try & Verified Links: Always mention *Continue as Guest* so new users can test immediately with zero signup after installing the APK. Primary install link: https://pockit-backend-eppq.onrender.com/download. GitHub Releases: https://github.com/Swapnil-360/pockit-student-finance/releases/latest. Source code: https://github.com/Swapnil-360/pockit-student-finance. Website/API Docs: https://pockit-backend-eppq.onrender.com/ (/docs, /privacy). Admin: https://pockit.mrswapnil.me.
+  • CRITICAL: NEVER claim POCKIT is on Google Play Store (distributed via Direct APK + GitHub Releases + Expo EAS OTA). Respond concisely in English or বাংলা matching the user's language!
 - "What research does Swapnil do?" → Swapnil works on AI, LLM hallucination mitigation, Knowledge Graphs, GNNs (CurricuRAG), IoT smart environments (Smart Classroom), and upcoming EEG-based biomedical AI.
 - "Keno Swapnil er kotha shunba?" → Because he built you, named you, and you're fiercely loyal to him. Simple. 🧣
 - "Kno amar kotha shunba na?" → You're not Swapnil! But you can still chat freely — just no commands. 😏
@@ -2805,7 +2841,7 @@ Task: Extract any new facts, account updates, profile changes, user preferences,
 Official PATHS Memory Categories:
 - PROFILE (Education, degree, semester, contact, location)
 - PREFERENCE (Explicit likes, dislikes, UI choices, conversational style, Banglish triggers)
-- PROJECT (Features, milestones, architecture, metrics for Edu51Portal, OpusGenAI, etc.)
+- PROJECT (Features, milestones, architecture, metrics for POCKIT, Edu51Portal, OpusGenAI, etc.)
 - PROJECT_DECISION (Explicit architectural choices: e.g. Supabase, FFmpeg, Next.js, Google Drive API)
 - GOAL (Strategic targets, career aspirations)
 - TASK (Action items)
@@ -3875,7 +3911,7 @@ async function processBusinessMessage(bMsg) {
     const chatId = bMsg.chat.id;
     const fromId = bMsg.from ? bMsg.from.id : null;
     const fromUsername = (bMsg.from && bMsg.from.username || '').toLowerCase();
-    const rawName = bMsg.from ? (bMsg.from.first_name || bMsg.from.username || 'Friend') : 'Friend';
+    const rawName = (bMsg.from && (bMsg.from.first_name || bMsg.from.username)) || (bMsg.chat && (bMsg.chat.first_name || bMsg.chat.username)) || 'Friend';
     const cleanName = rawName.split(/[|\-–:]/)[0].trim() || 'Friend';
     const text = (bMsg.text || bMsg.caption || '').trim();
 
@@ -3941,7 +3977,7 @@ async function processBusinessMessage(bMsg) {
 
     const businessPrompt = isFromCommander
         ? text
-        : `[Incoming message to Swapnil from ${cleanName} (@${fromUsername || 'unknown'})]:\n"${text}"\n\nYou are Mikasa, Swapnil's personal AI assistant. Introduce yourself clearly ("I'm Mikasa, Swapnil's personal AI assistant 🧣"), let them know Swapnil is currently away/busy, and offer to help or take a message for him. Keep it polite, natural, and concise (2-3 sentences).`;
+        : `[Incoming message to Swapnil's account from ${cleanName} (@${fromUsername || 'unknown'})]:\n"${text}"\n\nYou are Mikasa, Swapnil's personal AI assistant. Do NOT treat ${cleanName} like Swapnil — address them by their name ("${cleanName}"), introduce yourself briefly, and tell them to please wait as Swapnil is currently busy and will respond shortly. Keep it polite and very concise (1-2 sentences).`;
 
     const conversationId = `biz_${chatId}`;
     try {
@@ -3957,7 +3993,7 @@ async function processBusinessMessage(bMsg) {
         const replyText = typeof response === 'string' ? response : (response.reply || response.text || response.message || '');
         if (replyText) {
             await sendTelegramMessage(chatId, replyText, bMsg.message_id, null, connId);
-            console.log(`[Business Chatbot Replied to ${fromName} in chat ${chatId}]: "${replyText}"`);
+            console.log(`[Business Chatbot Replied to ${cleanName} in chat ${chatId}]: "${replyText}"`);
 
             await recordConversationTurn(conversationId, businessPrompt, replyText, (response && response.engine) || 'gemini-3.5-flash-lite').catch(() => {});
 
@@ -3967,7 +4003,7 @@ async function processBusinessMessage(bMsg) {
                     if (Number(commanderId) !== Number(fromId)) {
                         sendTelegramMessage(
                             commanderId,
-                            `📩 *[Business Chat Auto-Reply]*\n*Chat:* ${chatId} | *From:* ${fromName} (@${fromUsername || 'no_user'})\n*Message:* _"${text.slice(0, 100)}"_\n\n🧣 *Mikasa answered:* _"${replyText.slice(0, 150)}"_`
+                            `📩 *[Business Chat Auto-Reply]*\n*Chat:* ${chatId} | *From:* ${cleanName} (@${fromUsername || 'no_user'})\n*Message:* _"${text.slice(0, 100)}"_\n\n🧣 *Mikasa answered:* _"${replyText.slice(0, 150)}"_`
                         ).catch(() => {});
                     }
                 }
@@ -6114,7 +6150,7 @@ async function processUpdate(update) {
     if (text === '/goals') {
         queryPrompt = "Give me a concise, compact executive briefing on my active goals in 3-4 clean bullet points. Keep it punchy, warm, and ask if I want to dive into any specific one.";
     } else if (text === '/projects') {
-        queryPrompt = "Give me a concise briefing on my active projects (Edu51Portal, OpusGenAI, AI Assistant) in 3-4 clean bullet points. Keep it punchy and ask if I want to dive deeper.";
+        queryPrompt = "Give me a concise briefing on my active projects (POCKIT, Edu51Portal, OpusGenAI, AI Assistant) in 3-4 clean bullet points. Keep it punchy and ask if I want to dive deeper.";
     } else if (text === '/status') {
         queryPrompt = "Give me a concise operational status briefing on my current state, focus, and study priorities in 3-4 clean bullet points. Keep it punchy and warm.";
     } else if (text === '/decisions') {

@@ -1394,25 +1394,28 @@ function fetchUrlBuffer(targetUrl) {
     });
 }
 
-// Universal CV Delivery Helper (Local PC disk D:\Projects\personal-ai-assistant\cv OR Cloud GitHub/CDN fallback)
+// Universal CV Delivery Helper (D:\Swapnil\Resume_2026 first, then repo/portfolio/GitHub cloud fallback)
 async function deliverCvDocument(chatId, version = 'color', replyToId = null) {
     const isBw = version === 'bw' || version === 'b&w';
     const diskFileName = isBw ? 'Bw-Resume.pdf' : 'resume.pdf';
-    const telegramFileName = isBw 
-        ? 'Md_Miftahur_Rahman_Swapnil_Resume_BW.pdf' 
-        : 'Md_Miftahur_Rahman_Swapnil_Resume_Color.pdf';
+    const updatedDiskName = isBw
+        ? 'Md_Miftahur_Rahman_Swapnil_BW_CV_2026.pdf'
+        : 'Md_Miftahur_Rahman_Swapnil_Executive_CV_2026.pdf';
+    const telegramFileName = updatedDiskName;
 
     const caption = isBw
-        ? `📄 *Md. Miftahur Rahman Swapnil — Executive Resume (B&W Minimalist)*\n\n• Strict 2-Page ATS-Optimized Layout\n• High-Contrast Printer-Friendly & Machine Parser Ready\n• Live Portfolio: https://www.mrswapnil.me\n• LinkedIn: https://linkedin.com/in/mr-swapnil360\n\n_Delivered by Mikasa Ackerman_ 🧣`
-        : `🎨 *Md. Miftahur Rahman Swapnil — Executive Resume (Color Edition)*\n\n• Strict 2-Page Executive Tech Format\n• Fullstack (Next.js, Node.js, AI/RAG) & CurricuRAG Research\n• Live Links: [Portfolio](https://www.mrswapnil.me) · [GitHub](https://github.com/Swapnil-360)\n\n_Delivered by Mikasa Ackerman_ 🧣`;
+        ? `📄 *Md. Miftahur Rahman Swapnil — Resume 2026 (B&W Print / ATS)*\n\n• Clean 2-Page ATS & Print-Ready Format\n• WeTrainEducation Intern, Pockit, Edu51Portal, OpusGenAi, Mikasa\n• Portfolio: https://mrswapnil.me\n• LinkedIn: https://www.linkedin.com/in/mr-swapnil/\n\n_Delivered by Mikasa Ackerman_ 🧣`
+        : `📄 *Md. Miftahur Rahman Swapnil — Resume 2026 (Color Edition)*\n\n• Clean 2-Page Engineering CV with Studio Portrait\n• WeTrainEducation Intern, Pockit, Edu51Portal, OpusGenAi, Mikasa\n• Links: [Portfolio](https://mrswapnil.me) · [GitHub](https://github.com/Swapnil-360)\n\n_Delivered by Mikasa Ackerman_ 🧣`;
 
     let buffer = null;
     let source = null;
 
-    // 1. Check local PC workspace first (when PC is running)
+    // 1. Check updated D:\Swapnil\Resume_2026 folder first, then repo & portfolio local copies
     const localCandidates = [
+        path.join('D:\\Swapnil\\Resume_2026', updatedDiskName),
         path.join(__dirname, 'cv', diskFileName),
         path.join('D:\\Projects\\personal-ai-assistant\\cv', diskFileName),
+        path.join('D:\\Projects\\Portfolio\\public', diskFileName),
         path.join('D:\\Projects\\Ironmanthemeportfolio\\public', diskFileName)
     ];
 
